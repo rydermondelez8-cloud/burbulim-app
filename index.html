@@ -68,7 +68,7 @@ button{background:linear-gradient(135deg,#0b5fd8,#19a9e6);color:#fff}
 .pd{color:#2b8a3e}.pe{color:#c92a2a}
 .nf{background:#eaf3fd;color:#46587a;font-size:12px;text-align:center;padding:10px 16px}
 .acts{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-bottom:12px}
-@media print{body.pn header.top,body.pn nav,body.pn .wrap,body.pn .acts{display:none!important}body.pn .ov{position:static;background:none}}
+@media print{body.pn header.top,body.pn nav,body.pn .wrap,body.pn .acts,body.pn .ft{display:none!important}body.pn .ov{position:static;background:none;padding:0;display:block}body.pn .note{max-width:100%;width:100%;margin:0;box-shadow:none;border:1px solid #ccc;break-inside:avoid}body.pn .nb{font-size:12pt}body.pn .nf{padding:8px}}
 @media (prefers-color-scheme:light){body{background:linear-gradient(180deg,#d6eefa,#bfe6f7 55%,#d6eefa) fixed}}
 header.top{background:radial-gradient(circle at 6% 35%,rgba(255,255,255,.9) 0 13px,transparent 14px),radial-gradient(circle at 94% 60%,rgba(255,255,255,.85) 0 22px,transparent 23px),radial-gradient(circle at 82% 18%,rgba(255,255,255,.7) 0 9px,transparent 10px),linear-gradient(120deg,#e6f7fd,#b9e3f5);color:#5f8020;border-bottom:5px solid #6e8f1f}
 .hd b{font-family:Fredoka,"Arial Rounded MT Bold",system-ui,sans-serif;font-size:34px;letter-spacing:1px;color:#5f8020;-webkit-text-stroke:2px #fff;paint-order:stroke fill;text-shadow:0 3px 0 #3f5a10}
@@ -147,12 +147,12 @@ function viewOrders(){
   let h=`<h1>Órdenes de clientes</h1>`;
   if(form=="order"){
     h+=`<div class="card"><b>Nueva orden</b>
-    <div class="two"><div><label>Cliente</label><input id="n" placeholder="Nombre"></div><div><label>WhatsApp</label><input id="p" type="tel" placeholder="528112345678"></div></div>
-    <div class="two"><div><label>Servicio</label><select id="sv"><option value="kg">Por kilo (${money(c.kg)}/kg)</option>${Object.keys(c.c).map(k=>`<option value="${k}">Canasta ${k.toLowerCase()} (${money(c.c[k])})</option>`).join("")}</select></div>
-    <div id="kw"><label>Kilos</label><input id="k" type="number" step="0.1" min="0" placeholder="0"></div></div>
+    <div class="two"><div><label>Cliente</label><input id="n" placeholder="Nombre" value="${esc(old?.name||"")}"></div><div><label>WhatsApp</label><input id="p" type="tel" placeholder="528112345678" value="${esc(old?.phone||"")}"></div></div>
+    <div class="two"><div><label>Servicio</label><select id="sv"><option value="kg" ${old?.svc=="kg"?"selected":""}>Por kilo (${money(c.kg)}/kg)</option>${Object.keys(c.c).map(k=>`<option value="${k}" ${old?.svc==k?"selected":""}>Canasta ${k.toLowerCase()} (${money(c.c[k])})</option>`).join("")}</select></div>
+    <div id="kw"><label>Kilos</label><input id="k" type="number" step="0.1" min="0" placeholder="0" value="${old?.kg||""}"></div></div>
     <label>Cobro aparte (piezas)</label><div id="exw">${exHtml()}</div>
-    <label>Notas</label><input id="o" placeholder="Opcional">
-    <div class="row" style="margin-top:8px"><b>Total: <span id="tot">$0.00</span></b><span><button class="g" data-a="cancel">Cancelar</button> <button data-a="saveOrder">Guardar</button></span></div></div>`;
+    <label>Notas</label><input id="o" placeholder="Opcional" value="${esc(old?.note||"")}">
+    <div class="row" style="margin-top:8px"><b>Total: <span id="tot">$0.00</span></b><span><button class="g" data-a="cancel">Cancelar</button> <button data-a="saveOrder">${editing?"Guardar cambios":"Guardar"}</button></span></div></div>`;
   } else h+=`<button style="margin-bottom:10px" data-a="newOrder">+ Nueva orden</button>`;
   h+=`<div class="chips">`+[["all","Activas"],...STEPS.map((s,i)=>[i,s])].map(([k,l])=>`<button class="${filter==k?"":"g"}" data-f="${k}">${l}</button>`).join("")+`</div>`;
   const list=S.orders.filter(o=>filter=="all"?o.st<5:o.st==+filter).reverse();
@@ -161,7 +161,7 @@ function viewOrders(){
     <div class="mu">#${o.id.slice(-4).toUpperCase()} · ${o.date} · <b>${money(o.total)}</b></div>
     <div class="mu">${esc(o.det||((o.kg||0)+" kg"))}${o.note?" · "+esc(o.note):""}</div>
     <div class="steps">${STEPS.slice(0,5).map((_,i)=>`<div class="st ${i<=o.st?"on":""}"></div>`).join("")}</div>
-    <div class="row" style="flex-wrap:wrap"><button class="g" data-a="pay" data-id="${o.id}">${o.paid?"✓ Pagado":"Marcar pagado"}</button><button class="g" data-a="note" data-id="${o.id}">🧾 Nota</button>
+    <div class="row" style="flex-wrap:wrap"><button class="g" data-a="pay" data-id="${o.id}">${o.paid?"✓ Pagado":"Marcar pagado"}</button><button class="g" data-a="note" data-id="${o.id}">🧾 Nota</button><button class="g" data-a="editOrder" data-id="${o.id}">✏️ Editar</button><button class="g" data-a="delOrder" data-id="${o.id}">🗑️ Eliminar</button>
     ${o.st<4?`<button data-a="next" data-id="${o.id}">→ ${STEPS[o.st+1]}</button>`:o.st==4?`<button data-a="next" data-id="${o.id}">Entregar</button>`:""}</div>
     ${o.st==4?`<div class="card tip"><b>Propuesta: aviso por WhatsApp</b><br><span class="mu">Hoy: un toque abre el mensaje prellenado. Versión futura: envío automático con la API de WhatsApp Business al llegar a este estatus.</span><br><br><a class="wa" target="_blank" rel="noopener" href="${waLink(o)}">Avisar al cliente</a></div>`:""}</div>`).join("")+`</div>`;
   return h;
@@ -226,7 +226,7 @@ function viewCfg(){
   <div class="card"><b>Cobro aparte, por pieza</b><div class="two">${Object.keys(c.e).map(k=>f("e."+k,k,c.e[k])).join("")}</div></div>
   <p class="mu">Borrador: los precios de cestos y piezas son supuestos; ajústalos aquí. Los cambios aplican a órdenes nuevas.</p>`;
 }
-let ext={},exOpen=false;
+let ext={},exOpen=false,editId=null;
 function exHtml(){
   const c=S.cfg,rest=Object.keys(c.e).filter(n=>!(n in ext));
   return Object.keys(ext).map(n=>`<div class="exr"><span>${esc(n)} <span class="mu">(${money(c.e[n])})</span></span><span><input type="number" min="1" value="${ext[n]}" data-q="${esc(n)}"><button class="g" data-a="rmEx" data-n="${esc(n)}">✕</button></span></div>`).join("")
@@ -242,7 +242,7 @@ A.oninput=A.onchange=e=>{
     const p=e.target.dataset.cfg.split("."),v=+e.target.value||0;
     if(p.length==1)S.cfg[p[0]]=v;else S.cfg[p[0]][p[1]]=v;save();return;
   }
-  if(form=="order"){$("#kw").style.visibility=$("#sv").value=="kg"?"visible":"hidden";$("#tot").textContent=money(calc().total)}
+  if(form=="order"||form=="editOrder"){$("#kw").style.visibility=$("#sv").value=="kg"?"visible":"hidden";$("#tot").textContent=money(calc().total)}
 };
 A.onclick=e=>{
   const f=e.target.dataset.f;if(f!==undefined){filter=f;return render()}
@@ -256,10 +256,15 @@ A.onclick=e=>{
   if(a=="note"&&o)return showNote(o);
   if(a=="newOrder"){form="order";ext={};exOpen=false}
   else if(a=="newTx")form="tx";
-  else if(a=="cancel")form=null;
+  else if(a=="cancel"){form=null;editId=null;ext={};}
   else if(a=="saveOrder"){
     const name=$("#n").value.trim(),r=calc();if(!name||!r.total)return;
-    S.orders.push({id:uid(),name,phone:$("#p").value,kg:r.kg,svc:r.sv,det:r.det,lines:r.lines,total:r.total,note:$("#o").value,st:0,paid:false,date:today()});form=null;
+    if(form=="editOrder"){
+      const old=S.orders.find(x=>x.id==editId);if(!old)return;
+      old.name=name;old.phone=$("#p").value;old.kg=r.kg;old.svc=r.sv;old.det=r.det;old.lines=r.lines;old.total=r.total;old.note=$("#o").value;
+      if(old.paid){const t=S.tx.find(x=>x.oid==old.id);if(t){t.amount=old.total;t.concept="Orden "+old.name}}
+    }else S.orders.push({id:uid(),name,phone:$("#p").value,kg:r.kg,svc:r.sv,det:r.det,lines:r.lines,total:r.total,note:$("#o").value,st:0,paid:false,date:today()});
+    form=null;editId=null;ext={};
   }else if(a=="saveTx"){
     const amount=+$("#a").value,concept=$("#c").value.trim();if(!amount||!concept)return;
     const ty=$("#ty").value;S.tx.push({id:uid(),type:ty,amount,concept,cat:ty=="in"?"Ingreso manual":$("#ct").value,date:today(),ts:new Date().toISOString()});form=null;
@@ -288,7 +293,7 @@ function showNote(o){
   <div class="tt"><span>Total</span><span>${money(o.total)}</span></div>
   <div class="row"><span class="stamp ${o.paid?"pd":"pe"}">${o.paid?"PAGADO":"PENDIENTE DE PAGO"}</span><span>Estatus: <b>${STEPS[o.st]}</b></span></div></div>
   <div class="nf">Conserva esta nota para recoger tu ropa. ¡Gracias por confiar en BURBULIM!<br>📞 8140066046 · Lunes a Sábado, 10 am a 9 pm<br>¡Tu ropa limpia, tu vida más fácil!</div></div>
-  <div class="acts"><a class="wa" target="_blank" rel="noopener" href="${wa}">Enviar por WhatsApp</a><button data-n="copy" data-id="${o.id}">Copiar texto</button><button class="g" style="background:#fff" data-n="close">Cerrar</button></div>`;
+  <div class="acts"><a class="wa" target="_blank" rel="noopener" href="${wa}">Enviar por WhatsApp</a><button data-n="pdf">📄 Guardar PDF / Imprimir</button><button data-n="copy" data-id="${o.id}">Copiar texto</button><button class="g" style="background:#fff" data-n="close">Cerrar</button></div>`;
 }
 function viewCfg(){
   const c=S.cfg,U=s=>s[0].toUpperCase()+s.slice(1);
