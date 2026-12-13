@@ -145,8 +145,9 @@ function waLink(o){
 function viewOrders(){
   const c=S.cfg;
   let h=`<h1>Órdenes de clientes</h1>`;
-  if(form=="order"){
-    h+=`<div class="card"><b>Nueva orden</b>
+  if(form=="order"||form=="editOrder"){
+    const editing=form=="editOrder",old=editing?S.orders.find(x=>x.id==editId):null;
+    h+=`<div class="card"><b>${editing?"Editar orden":"Nueva orden"}</b>
     <div class="two"><div><label>Cliente</label><input id="n" placeholder="Nombre" value="${esc(old?.name||"")}"></div><div><label>WhatsApp</label><input id="p" type="tel" placeholder="528112345678" value="${esc(old?.phone||"")}"></div></div>
     <div class="two"><div><label>Servicio</label><select id="sv"><option value="kg" ${old?.svc=="kg"?"selected":""}>Por kilo (${money(c.kg)}/kg)</option>${Object.keys(c.c).map(k=>`<option value="${k}" ${old?.svc==k?"selected":""}>Canasta ${k.toLowerCase()} (${money(c.c[k])})</option>`).join("")}</select></div>
     <div id="kw"><label>Kilos</label><input id="k" type="number" step="0.1" min="0" placeholder="0" value="${old?.kg||""}"></div></div>
@@ -254,7 +255,11 @@ A.onclick=e=>{
   if(a=="rsBk"){try{const j=JSON.parse($("#rs").value.trim());if(j.app!="BURBULIM"||!j.data||!Array.isArray(j.data.orders)||!Array.isArray(j.data.tx))throw 0;S=j.data;S.cfg=S.cfg&&S.cfg.v==2?S.cfg:DEF;save();$("#bkm").textContent="✓ Restaurado: "+S.orders.length+" órdenes"}catch(x){$("#bkm").textContent="Respaldo no válido"}return}
   if(a=="togEx"||a=="rmEx"){if(a=="togEx")exOpen=!exOpen;else delete ext[e.target.dataset.n];$("#exw").innerHTML=exHtml();$("#tot").textContent=money(calc().total);return}
   if(a=="note"&&o)return showNote(o);
-  if(a=="newOrder"){form="order";ext={};exOpen=false}
+  if(a=="editOrder"&&o){form="editOrder";editId=o.id;ext={};exOpen=false;
+    (o.lines||[]).slice(1).forEach(l=>{const m=l.d.match(/^(\\d+) x (.+?) \\(/);if(m)ext[m[2]]=+m[1]});
+  }
+  else if(a=="delOrder"&&o){if(confirm("¿Eliminar la orden "+fol(o)+" de "+o.name+"? Esta acción no se puede deshacer.")){S.orders=S.orders.filter(x=>x.id!=id);S.tx=S.tx.filter(t=>t.oid!=id);save();render()}return}
+  else if(a=="newOrder"){form="order";editId=null;ext={};exOpen=false}
   else if(a=="newTx")form="tx";
   else if(a=="cancel"){form=null;editId=null;ext={};}
   else if(a=="saveOrder"){
